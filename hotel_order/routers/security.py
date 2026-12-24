@@ -7,6 +7,10 @@ SECRET_KEY = 'bfce57b849f34d1b3f17635901eb64e77095950b7a58289a5a61c9f837ffbd91'
 ALGORITHM = 'HS256'
 
 
+def hash_password(password: str):
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
 def verify_password(plain:str, hashed:str):
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 

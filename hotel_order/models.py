@@ -1,8 +1,10 @@
 from database import Base
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
-    func, text
+    func, text, ForeignKey, Date, Enum
 )
+import enum
+from sqlalchemy.orm import relationship
 
 
 class Users(Base):
@@ -36,3 +38,73 @@ class Users(Base):
         onupdate=func.now(),
         nullable=False
     )
+
+    employee = relationship(
+        'Employee',
+        back_populates='user',
+        foreign_keys='Employee.user_id',
+        uselist=False,
+        cascade='all, delete-orphan',
+        passive_deletes=True
+    )
+
+
+class EmployeeStatus(str, enum.Enum):
+    ACTIVE = 'Active'
+    RESIGNED = 'Resigned'
+    TERMINATED = 'Terminated'
+
+
+class Gender(str, enum.Enum):
+    MALE = 'Male'
+    FEMALE = 'Female'
+    OTHER = 'Other'
+
+
+def enum_values(enum_class):
+    return [member.value for member in enum_class]
+
+
+class Employee(Base):
+    __tablename__ = 'employee'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey('users.id', ondelete='CASCADE'),
+        unique=True,
+        nullable=False
+    )
+    phone_number = Column(String(15))
+    date_of_birth = Column(Date)
+    city = Column(String, nullable=False)
+    state = Column(String, nullable=False)
+    place = Column(String, nullable=False)
+    address = Column(String, nullable=False)
+    gender = Column(
+        Enum(Gender, name='gender', values_callable=enum_values),
+        nullable=False
+    )
+    status = Column(
+        Enum(EmployeeStatus, name='employee_status', values_callable=enum_values),
+        server_default=EmployeeStatus.ACTIVE.value,
+        nullable=False
+    )
+    joined_date = Column(Date, nullable=False)
+    resigned_date = Column(Date)
+    terminated_date = Column(Date)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False
+    )
+
+    user = relationship(Users, back_populates='employee', foreign_keys=[user_id])
+    creator = relationship(Users, foreign_keys=[created_by])

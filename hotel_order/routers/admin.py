@@ -1,5 +1,5 @@
 from fastapi import (
-    APIRouter, status, Depends
+    APIRouter, status, Depends, HTTPException
 )
 from database import sessionLocal
 from typing import Annotated
@@ -7,7 +7,16 @@ from sqlalchemy.orm import Session
 from routers.auth import (
     get_current_superuser
 )
-from models import Users
+from models import (
+    Users, Employee, Gender, EmployeeStatus
+)
+from pydantic import BaseModel, Field, EmailStr
+from datetime import date
+from .security import hash_password
+from sqlalchemy.exc import IntegrityError
+from .admin_functions import (
+    get_employee_obj
+)
 
 
 router = APIRouter(
@@ -25,13 +34,147 @@ def get_db():
 
 
 db_dependency = Annotated[Session, Depends(get_db)]
-superuser_dependancy = Annotated[Users, Depends(get_current_superuser)]
+admin_dependency = Annotated[Users, Depends(get_current_superuser)]
 
 
-@router.post('/employees/')
+class EmployeeCreateRequestModel(BaseModel):
+    name: str = Field(min_length=3)
+    username: str = Field(min_length=3)
+    email: EmailStr
+    password: str = Field(min_length=8)
+    phone_number: str | None = Field(min_length=10, max_length=15)
+    date_of_birth: date | None = None
+    city: str = Field(min_length=3)
+    state: str = Field(min_length=3)
+    place: str = Field(min_length=3)
+    address: str = Field(min_length=5)
+    gender: Gender
+    status: EmployeeStatus = EmployeeStatus.ACTIVE
+    joined_date: date
+
+
+class EmployeeUpdateRequestModel(BaseModel):
+    name: str | None = Field(min_length=3)
+    username: str | None = Field(min_length=3)
+    email: EmailStr | None
+    phone_number: str | None = Field(min_length=10, max_length=15)
+    date_of_birth: date | None = None
+    city: str | None = Field(min_length=3)
+    state: str | None = Field(min_length=3)
+    place: str | None = Field(min_length=3)
+    address: str | None = Field(min_length=5)
+    gender: Gender | None
+    status: EmployeeStatus | None = EmployeeStatus.ACTIVE
+    joined_date: date | None
+    resigned_date: date | None = None
+    terminated_date: date | None = None
+
+
+@router.post('/employees/', status_code=status.HTTP_201_CREATED)
 def create_employee(
-    user: superuser_dependancy,
-    db: db_dependency
+    admin: admin_dependency,
+    db: db_dependency,
+    data: EmployeeCreateRequestModel
 ):
 
-    return 'Success'
+    user = Users(
+        name=data.name,
+        username=data.username,
+        email=data.email,
+        password=hash_password(data.password)
+    )
+
+    employee = Employee(
+        user=user,
+        phone_number=data.phone_number,
+        date_of_birth=data.date_of_birth,
+        city=data.city,
+        state=data.state,
+        place=data.place,
+        address=data.address,
+        gender=data.gender,
+        status=data.status,
+        joined_date=data.joined_date,
+        created_by=admin.id
+    )
+    db.add(employee) # The user will be added too through the relationship
+    try:
+        db.commit()
+    except IntegrityError as e:
+        print('Error :', e)
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail='Username or Email already exists.'
+        )
+    db.refresh(employee)
+    return employee
+
+
+@router.get('/employees/', status_code=status.HTTP_200_OK)
+def get_all_employees(admin: admin_dependency, db: db_dependency):
+    employees = db.query(Employee).all()
+    return employees
+
+
+@router.get('/employee/{employee_id}/', status_code=status.HTTP_200_OK)
+def get_employee(
+    admin: admin_dependency,
+    db: db_dependency,
+    employee_id: int
+):
+
+    employee_obj = get_employee_obj(db, employee_id)
+    if employee_obj:
+        return employee_obj
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail='Employee object not found'
+    )
+
+
+@router.put('/employee/{employee_id}/', status_code=status.HTTP_204_NO_CONTENT)
+def update_employee(
+    admin: admin_dependency,
+    db: db_dependency,
+    employee_id: int,
+    data: EmployeeUpdateRequestModel
+):
+
+    employee_obj = get_employee_obj(db, employee_id)
+    if not employee_obj:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail='Employee object not found'
+        )
+
+    user_obj = employee_obj.user
+    if not user_obj:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail='User object not found'
+        )
+    user_obj.name = data.name
+    user_obj.username = data.username
+    user_obj.email = data.email
+
+    employee_obj.phone_number = data.phone_number
+    employee_obj.date_of_birth = data.date_of_birth
+    employee_obj.city = data.city
+    employee_obj.state = data.state
+    employee_obj.place = data.place
+    employee_obj.address = data.address
+    employee_obj.gender = data.gender
+    employee_obj.status = data.status
+    employee_obj.joined_date = data.joined_date
+    employee_obj.resigned_date = data.resigned_date
+    employee_obj.terminated_date = data.terminated_date
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Username or email already exists'
+        )
