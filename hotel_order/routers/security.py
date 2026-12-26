@@ -1,10 +1,11 @@
 import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
+from config import settings
 
 
-SECRET_KEY = 'bfce57b849f34d1b3f17635901eb64e77095950b7a58289a5a61c9f837ffbd91'
-ALGORITHM = 'HS256'
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.ALGORITHM
 
 
 def hash_password(password: str):
@@ -19,6 +20,6 @@ def create_access_token(user_obj):
     now = datetime.now(timezone.utc)
     payload = {
         'sub': str(user_obj.id),
-        'exp': now + timedelta(hours=1)
+        'exp': now + timedelta(hours=settings.ACCESS_TOKEN_EXPIRE_HOURS)
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)

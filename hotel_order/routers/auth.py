@@ -3,7 +3,7 @@ from fastapi import (
 )
 from typing import Annotated
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
-from database import sessionLocal
+from database import sessionLocal, get_db
 from sqlalchemy.orm import Session
 from models import Users
 from .security import (
@@ -18,14 +18,6 @@ router = APIRouter(
     prefix='/auth',
     tags=['Auth']
 )
-
-
-def get_db():
-    db = sessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 db_dependency = Annotated[Session, Depends(get_db)]
@@ -68,10 +60,12 @@ def authenticate_and_create_token(
 # Functions
 def get_authenticated_admin_user(username, password, db):
     user_obj = db.query(Users).filter(Users.username==username).first()
-    verify = verify_password(password, user_obj.password)
-    if not user_obj or not verify:
+    if not user_obj:
         return False
 
+    verify = verify_password(password, user_obj.password)
+    if not verify:
+        return False
     return user_obj
 
 
