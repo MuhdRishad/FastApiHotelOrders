@@ -1,7 +1,7 @@
 from fastapi import (
     APIRouter, status, Depends, HTTPException
 )
-from database import sessionLocal
+from database import sessionLocal, get_db
 from typing import Annotated
 from sqlalchemy.orm import Session
 from routers.auth import (
@@ -23,14 +23,6 @@ router = APIRouter(
     prefix='/admin',
     tags=['Admin']
 )
-
-
-def get_db():
-    db = sessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 db_dependency = Annotated[Session, Depends(get_db)]
@@ -178,3 +170,4 @@ def update_employee(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail='Username or email already exists'
         )
+    return employee_obj

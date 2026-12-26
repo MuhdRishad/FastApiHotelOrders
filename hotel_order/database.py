@@ -1,12 +1,21 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.ext.declarative import declarative_base
+from config import settings
+from sqlalchemy.orm import declarative_base
 
 
-database_url = 'postgresql://postgres:rishad8156@localhost:5432/hotel_db'
+database_url = settings.DATABASE_URL
 
 engine = create_engine(database_url)
 
 sessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
+
+
+def get_db():
+    db = sessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
