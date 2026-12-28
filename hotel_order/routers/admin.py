@@ -1,11 +1,12 @@
 from fastapi import (
-    APIRouter, status, Depends, HTTPException
+    APIRouter, status, Depends, HTTPException, Request,
+    Response
 )
-from database import sessionLocal, get_db
+from database import get_db
 from typing import Annotated
 from sqlalchemy.orm import Session
 from routers.auth import (
-    get_current_superuser
+    get_current_superuser, delete_cookie
 )
 from models import (
     Users, Employee, Gender, EmployeeStatus
@@ -15,8 +16,10 @@ from datetime import date
 from .security import hash_password
 from sqlalchemy.exc import IntegrityError
 from .admin_functions import (
-    get_employee_obj
+    get_employee_obj, get_employees
 )
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
 
 
 router = APIRouter(
@@ -27,6 +30,9 @@ router = APIRouter(
 
 db_dependency = Annotated[Session, Depends(get_db)]
 admin_dependency = Annotated[Users, Depends(get_current_superuser)]
+
+
+templates = Jinja2Templates(directory='templates')
 
 
 class EmployeeCreateRequestModel(BaseModel):
@@ -60,6 +66,75 @@ class EmployeeUpdateRequestModel(BaseModel):
     joined_date: date | None
     resigned_date: date | None = None
     terminated_date: date | None = None
+
+
+# Page paths
+@router.get('/employees_listing/', status_code=status.HTTP_200_OK)
+def employees_listing_page(
+    admin: admin_dependency,
+    db: db_dependency,
+    request: Request,
+):
+
+    employees = get_employees(db)
+    return templates.TemplateResponse(
+        request=request,
+        name='employees_list.html',
+        context={
+            'employees': employees
+        }
+    )
+
+
+@router.get('/employee/create_page/', status_code=status.HTTP_200_OK)
+def create_employee_page(request: Request, admin: admin_dependency):
+    return templates.TemplateResponse(
+        request=request,
+        name='create_employee.html'
+    )
+
+
+@router.get('/employee_details/{employee_id}/', status_code=status.HTTP_200_OK)
+def employee_details_page(
+    request: Request,
+    admin: admin_dependency,
+    db: db_dependency,
+    employee_id: int
+):
+
+    employee_obj = get_employee_obj(db, employee_id)
+    if not employee_obj:
+        return RedirectResponse('/admin/employees_listing/')
+    return templates.TemplateResponse(
+        request=request,
+        name='employee_details.html',
+        context={
+            'employee': employee_obj
+        }
+    )
+
+
+@router.get('/employees/{employee_id}/edit/', status_code=status.HTTP_200_OK)
+def employee_edit_page(
+    db: db_dependency,
+    admin: admin_dependency,
+    request: Request,
+    employee_id: int
+):
+
+    employee_obj = get_employee_obj(db, employee_id)
+    if not employee_obj:
+        return RedirectResponse('/admin/employees_listing/')
+    return templates.TemplateResponse(
+        request=request,
+        name='edit_employee.html',
+        context={
+            'employee': employee_obj
+        }
+    )
+
+
+# Page paths end
 
 
 @router.post('/employees/', status_code=status.HTTP_201_CREATED)
@@ -105,24 +180,8 @@ def create_employee(
 
 @router.get('/employees/', status_code=status.HTTP_200_OK)
 def get_all_employees(admin: admin_dependency, db: db_dependency):
-    employees = db.query(Employee).all()
+    employees = get_employees(db)
     return employees
-
-
-@router.get('/employee/{employee_id}/', status_code=status.HTTP_200_OK)
-def get_employee(
-    admin: admin_dependency,
-    db: db_dependency,
-    employee_id: int
-):
-
-    employee_obj = get_employee_obj(db, employee_id)
-    if employee_obj:
-        return employee_obj
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail='Employee object not found'
-    )
 
 
 @router.put('/employee/{employee_id}/', status_code=status.HTTP_204_NO_CONTENT)
