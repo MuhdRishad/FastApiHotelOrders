@@ -1,0 +1,208 @@
+
+{% extends 'base.html' %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary-subtle">
+            <h4 class="mb-0">Edit Employee</h4>
+        </div>
+        <div class="card-body">
+            <form id="employee-edit-form" data-employee-id="{{ employee.id }}">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label for="name" class="form-label">Name</label>
+                        <input
+                            type="text" class="form-control"
+                            id="name" 
+                            name="name"
+                            value="{{ employee.user.name }}"
+                            placeholder="Enter name"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="username" class="form-label">Username</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="username"
+                            name="username"
+                            value="{{ employee.user.username }}"
+                            placeholder="Enter username"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email</label>
+                        <input
+                            type="email" 
+                            class="form-control"
+                            id="email"
+                            name="email"
+                            value="{{ employee.user.email }}"
+                            placeholder="Enter email"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="phone_number" class="form-label">Phone Number</label>
+                        <input
+                            type="tel"
+                            class="form-control"
+                            id="phone_number"
+                            name="phone_number"
+                            value="{{ employee.phone_number or '' }}"
+                            placeholder="Enter phone number"
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="date_of_birth" class="form-label">Date of Birth</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="date_of_birth"
+                            name="date_of_birth"
+                            value="{{ employee.date_of_birth.strftime('%Y-%m-%d') if employee.date_of_birth else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="city" class="form-label">City</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="city"
+                            name="city"
+                            value="{{ employee.city or '' }}"
+                            placeholder="Enter city"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="state" class="form-label">State</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="state"
+                            name="state"
+                            value="{{ employee.state or '' }}"
+                            placeholder="Enter state"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="place" class="form-label">Place</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="place"
+                            name="place"
+                            value="{{ employee.place or '' }}"
+                            placeholder="Enter place"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="gender" class="form-label">Gender</label>
+                        <select class="form-select" id="gender" name="gender" required>
+                            <option value="" disabled>Select gender</option>
+                            <option value="Male" {% if employee.gender.value == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if employee.gender.value == 'Female' %}selected{% endif %}>Female</option>
+                            <option value="Other" {% if employee.gender.value == 'Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="Active" {% if employee.status.value == 'Active' %}selected{% endif %}>Active</option>
+                            <option value="Resigned"{% if employee.status.value == 'Resigned' %}selected{% endif %}>Resigned</option>
+                            <option value="Terminated"{% if employee.status.value == 'Terminated' %}selected{% endif %}>Terminated</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="joined_date" class="form-label">Joined Date</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="joined_date"
+                            name="joined_date"
+                            value="{{ employee.joined_date.strftime('%Y-%m-%d') if employee.joined_date else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div id="resigned_date_wrapper" class="col-md-6 {% if employee.status.value != 'Resigned' %} d-none {% endif %}">
+                        <label for="resigned_date" class="form-label">Resigned Date</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="resigned_date"
+                            name="resigned_date"
+                            value="{{ employee.resigned_date.strftime('%Y-%m-%d') if employee.resigned_date else '' }}"
+                            {% if employee.status.value == 'Resigned' %} required {% endif %}
+                        >
+                    </div>
+
+                    <div id="terminated_date_wrapper" class="col-md-6 {% if employee.status.value != 'Terminated' %} d-none {% endif %}">
+                        <label for="terminated_date" class="form-label">Terminated Date</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="terminated_date"
+                            name="terminated_date"
+                            value="{{ employee.terminated_date.strftime('%Y-%m-%d') if employee.terminated_date else '' }}"
+                            {% if employee.status.value == 'Terminated' %} required {% endif %}
+                        >
+                    </div>
+
+                    <div class="col-md-12">
+                        <label for="address" class="form-label">Address</label>
+                        <textarea
+                            class="form-control"
+                            id="address"
+                            name="address"
+                            rows="3"
+                            placeholder="Enter address"
+                        >
+                                  
+                            {{ employee.address or '' }}
+                        </textarea>
+                    </div>
+
+                </div>
+
+
+                <div class="d-flex justify-content-end gap-2 pt-3">
+                    <a href="/admin/employee_details/{{ employee.id }}/" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Update Employee</button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{{ url_for('static', path='/js/admin.js') }}"></script>
+{% endblock %}

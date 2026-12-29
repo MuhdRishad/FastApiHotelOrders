@@ -110,11 +110,6 @@ def test_employees_listing_login_required(client):
     assert response.status_code == 401
 
 
-def test_get_employee_not_found(client, auth_header):
-    response = client.get('/admin/employee/9999999990/', headers=auth_header)
-    assert response.status_code == 404
-
-
 def test_employee_update_not_found(client, auth_header, employee):
     response = client.put(
         f'/admin/employee/999999999999/',

@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item">
+                    <a href="/admin/employees_listing/" class="remove-underline">Employees</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Employee Details</li>
+            </ol>
+        </nav>
+
+        <a href="/admin/employees/{{ employee.id }}/edit/" class="btn btn-light">Edit</a>
+
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="employeeTabs" role="tablist">
+
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link active"
+                id="details-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#details"
+                type="button"
+                role="tab"
+                aria-controls="details"
+                aria-selected="true"
+            >
+
+                Details
+            </button>
+        </li>
+
+        <!-- <li class="nav-item" role="presentation">
+            <button
+                class="nav-link"
+                id="other-details-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#other-details"
+                type="button"
+                role="tab"
+                aria-controls="other-details"
+                aria-selected="false"
+            >
+
+                Other Details
+            </button>
+        </li> -->
+
+    </ul>
+
+
+    <div class="tab-content">
+
+        <div
+            class="tab-pane fade show active"
+            id="details"
+            role="tabpanel"
+            aria-labelledby="details-tab"
+        >
+
+            <div class="row g-4">
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Name</label>
+                    <div class="fw-medium">{{ employee.user.name }}</div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Username</label>
+                    <div class="fw-medium">{{ employee.user.username }}</div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Email</label>
+                    <div class="fw-medium">{{ employee.user.email }}</div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Phone Number</label>
+                    <div class="fw-medium">
+                        {{ employee.phone_number or '-' }}
+                    </div>
+                </div>
+
+                
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Date of Birth</label>
+                    <div class="fw-medium">
+                        {{ employee.date_of_birth.strftime('%d-%m-%Y') if employee.date_of_birth else '-' }}
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Gender</label>
+                    <div class="fw-medium">{{ employee.gender.value if employee.gender else '-' }}</div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Status</label>
+                    <div>
+                        {% if employee.status.value == 'Active' %}
+                            <span class="badge bg-success">Active</span>
+                        {% elif employee.status.value == 'Terminated' %}
+                            <span class="badge bg-danger">Terminated</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ employee.status.value }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Joined Date</label>
+                    <div class="fw-medium">
+                        {{ employee.joined_date.strftime('%d-%m-%Y') if employee.joined_date else '-' }}
+                    </div>
+                </div>
+
+                {% if employee.status.value == 'Terminated' %}
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted">Terminated Date</label>
+                        <div class="fw-medium">
+                            {{ employee.terminated_date.strftime('%d-%m-%Y') if employee.terminated_date else '-' }}
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if employee.status.value == 'Resigned' %}
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted">Resigned Date</label>
+                        <div class="fw-medium">
+                            {{ employee.resigned_date.strftime('%d-%m-%Y') if employee.resigned_date else '-' }}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">City</label>
+                    <div class="fw-medium">
+                        {{ employee.city or '-' }}
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">State</label>
+                    <div class="fw-medium">
+                        {{ employee.state or '-' }}
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Place</label>
+                    <div class="fw-medium">
+                        {{ employee.place or '-' }}
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <label class="text-muted">Created By</label>
+                    <div class="fw-medium">{{ employee.creator.name if employee.creator else '-' }}</div>
+                </div>
+
+                <!-- Fourth Row -->
+
+                <div class="col-md-12">
+                    <label class="text-muted">Address</label>
+                    <div class="fw-medium">{{ employee.address or '-' }}</div>
+                </div>
+
+            </div>
+
+        </div>
+
+       
+        <div
+            class="tab-pane fade"
+            id="other-details"
+            role="tabpanel"
+            aria-labelledby="other-details-tab"
+        >
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{{ url_for('static', path='/js/admin.js') }}"></script>
+{% endblock %}

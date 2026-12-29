@@ -72,6 +72,7 @@ def auth_header(client, superuser):
     )
     assert response.status_code == 200, response.text
     token = response.json()['access_token']
+    client.cookies.clear()
     return {'Authorization': f'Bearer {token}'}
 
 
