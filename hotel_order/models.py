@@ -1,7 +1,7 @@
 from database import Base
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
-    func, text, ForeignKey, Date, Enum
+    func, text, ForeignKey, Date, Enum, Numeric
 )
 import enum
 from sqlalchemy.orm import relationship
@@ -107,4 +107,61 @@ class Employee(Base):
     )
 
     user = relationship(Users, back_populates='employee', foreign_keys=[user_id])
+    creator = relationship(Users, foreign_keys=[created_by])
+
+
+class Category(Base):
+    __tablename__ = 'category'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(150), nullable=False, unique=True)
+
+    dishes = relationship(
+        'Dish',
+        back_populates='category',
+        passive_deletes='all'
+    )
+
+
+class Unit(Base):
+    __tablename__ = 'unit'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False, unique=True)
+
+    dishes = relationship(
+        'Dish',
+        back_populates='unit',
+        passive_deletes=True
+    )
+
+
+class Dish(Base):
+    __tablename__ = 'dish'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(255), nullable=False, unique=True)
+    code = Column(String(100), nullable=False, unique=True)
+    category_id = Column(
+        Integer,
+        ForeignKey('category.id', ondelete='RESTRICT'),
+        nullable=False
+    )
+    unit_id = Column(Integer, ForeignKey('unit.id', ondelete='SET NULL'))
+    amount = Column(Numeric(10, 2), nullable=False)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now()
+    )
+
+    category = relationship(Category, back_populates='dishes')
+    unit = relationship(Unit, back_populates='dishes')
     creator = relationship(Users, foreign_keys=[created_by])

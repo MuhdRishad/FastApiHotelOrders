@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', function () {
     })
 
 
-    document.getElementById('employee-edit-form')?.addEventListener('submit', async function (e) {
+    document.getElementById('employeeEditForm')?.addEventListener('submit', async function (e) {
         e.preventDefault()
         
         const employeeId = this.getAttribute('data-employee-id')
@@ -85,5 +85,99 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     })
     
+
+    document.getElementById('createCategoryForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault()
+        
+        let formData = new FormData(this)
+        let data = Object.fromEntries(formData.entries())
+
+        
+        try {
+            await fetch('/admin/create_category/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            window.location.href = '/admin/categories_listing/'
+            
+        } catch (error) {
+            console.error(error)
+        }
+        
+    })
+
+
+    document.getElementById('createUnitForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault()
+
+        let formData = new FormData(this)
+        let data = Object.fromEntries(formData.entries())
+
+        try {
+            await fetch('/admin/create_unit/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+
+            window.location.href = '/admin/units_listing/'
+        } catch (error) {
+            console.error(error)
+        }
+    })
+
+
+    document.getElementById('createDishForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault()
+
+        let formData = new FormData(this)
+        let data = Object.fromEntries(formData.entries())
+
+        try {
+            let response = await fetch('/admin/create_dish/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                console.log('Something went wrong -->', result);
+            }
+            
+            window.location.href = '/admin/dishes_listing/'
+        } catch (error) {
+            console.error(error)
+        }
+    })
+
+
+    document.getElementById('editDishForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault()
+
+        let dishId = this.getAttribute('data-dish-id')
+
+        let formData = new FormData(this)
+        let data = Object.fromEntries(formData.entries())
+        if (dishId) {
+            try {
+                await fetch(`/admin/dish/${dishId}/`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                })
+
+                window.location.href = `/admin/dish/${dishId}/details/`
+
+            } catch (error) {
+                console.error(error)
+            }
+        } else {
+            window.location.href = '/admin/dishes_listing/'
+        }
+        
+    })
 
 })
