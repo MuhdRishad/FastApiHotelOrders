@@ -39,7 +39,15 @@
                     -
                 {% endif %}
             </td>
-            <td>{{ employee.status.value }}</td>
+            <td>
+                {% if employee.status.value == 'Active' %}
+                    <span class="badge bg-success">Active</span>
+                {% elif employee.status.value == 'Terminated' %}
+                    <span class="badge bg-danger">Terminated</span>
+                {% else %}
+                    <span class="badge bg-secondary">{{ employee.status.value }}</span>
+                {% endif %}
+            </td>
             <td>{{ employee.gender.value }}</td>
             <td>{{ employee.state }}</td>
             <td>{{ employee.city }}</td>
